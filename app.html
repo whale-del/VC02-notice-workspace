@@ -1,0 +1,1842 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VC02 通知公告工作台</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17202a;
+      --muted: #667085;
+      --line: #dfe3e8;
+      --panel: #ffffff;
+      --canvas: #f4f6f8;
+      --blue: #245d8c;
+      --blue-soft: #eaf2f8;
+      --teal: #187468;
+      --teal-soft: #e8f4f1;
+      --amber: #9b6500;
+      --amber-soft: #fff3d6;
+      --danger: #a33a35;
+      --danger-soft: #fbeceb;
+      --shadow: 0 10px 30px rgba(23, 32, 42, 0.07);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, #edf3f6 0, #f4f6f8 240px, #f4f6f8 100%);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    }
+
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(36, 93, 140, 0.22);
+      outline-offset: 2px;
+    }
+
+    .topbar {
+      background: #15354d;
+      color: #fff;
+      border-bottom: 4px solid #d8a53a;
+    }
+
+    .topbar-inner {
+      width: min(1420px, calc(100% - 40px));
+      margin: 0 auto;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      background: rgba(255, 255, 255, 0.08);
+      font-weight: 700;
+      letter-spacing: 0;
+      border-radius: 7px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: #c7d7e2;
+      font-size: 12px;
+    }
+
+    .top-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #e4edf3;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #6dd2b9;
+      box-shadow: 0 0 0 5px rgba(109, 210, 185, 0.14);
+    }
+
+    main {
+      width: min(1420px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 24px 0 34px;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .metric {
+      min-height: 86px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 15px 17px;
+      box-shadow: 0 3px 12px rgba(23, 32, 42, 0.035);
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 22px;
+      line-height: 1;
+      font-weight: 700;
+    }
+
+    .metric-note {
+      margin-left: 7px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 400;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 390px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: 0;
+    }
+
+    .panel-head p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .mode-tag {
+      flex: 0 0 auto;
+      margin-top: 2px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      color: var(--teal);
+      background: var(--teal-soft);
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .publish-panel form {
+      padding: 18px 20px 20px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 7px;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .field small {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 400;
+    }
+
+    .field input, .field textarea, .field select {
+      width: 100%;
+      border: 1px solid #cfd5dc;
+      background: #fff;
+      color: var(--ink);
+      border-radius: 5px;
+      padding: 10px 11px;
+      font-size: 13px;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .field input:hover, .field textarea:hover, .field select:hover {
+      border-color: #aeb7c1;
+    }
+
+    .field input:focus, .field textarea:focus, .field select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(36, 93, 140, 0.09);
+      outline: none;
+    }
+
+    .field textarea {
+      min-height: 106px;
+      resize: vertical;
+      line-height: 1.65;
+    }
+
+    .field textarea.summary-input { min-height: 72px; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 118px;
+      gap: 10px;
+    }
+
+    .suggest-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: -2px 0 14px;
+      padding: 10px 11px;
+      background: #f7f9fa;
+      border: 1px dashed #cbd3da;
+      border-radius: 5px;
+    }
+
+    .suggest-row span {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .button {
+      border: 1px solid transparent;
+      border-radius: 5px;
+      padding: 9px 13px;
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: 0;
+    }
+
+    .button-secondary {
+      color: var(--blue);
+      background: var(--blue-soft);
+      border-color: #c9dbe9;
+    }
+
+    .button-primary {
+      width: 100%;
+      color: #fff;
+      background: var(--blue);
+      border-color: var(--blue);
+      padding: 11px 15px;
+    }
+
+    .button-primary:hover { background: #194c75; }
+
+    .button-ghost {
+      color: var(--muted);
+      background: #fff;
+      border-color: var(--line);
+    }
+
+    .feedback {
+      display: none;
+      margin: 0 20px 18px;
+      padding: 10px 12px;
+      border-radius: 5px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .feedback.visible { display: block; }
+    .feedback.error { color: var(--danger); background: var(--danger-soft); border: 1px solid #efcfcd; }
+    .feedback.success { color: var(--teal); background: var(--teal-soft); border: 1px solid #c6e4de; }
+
+    .api-output {
+      margin: 0 20px 20px;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+
+    .api-output summary {
+      color: var(--muted);
+      font-size: 11px;
+      user-select: none;
+    }
+
+    .api-output pre {
+      max-height: 150px;
+      overflow: auto;
+      margin: 8px 0 0;
+      padding: 10px;
+      background: #18232d;
+      color: #dfeaf1;
+      border-radius: 5px;
+      font-size: 10px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .reader-panel {
+      min-width: 0;
+    }
+
+    .reader-tools {
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) auto;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .search-wrap {
+      position: relative;
+    }
+
+    .search-wrap::before {
+      content: "";
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      width: 9px;
+      height: 9px;
+      border: 1.8px solid #8a96a3;
+      border-radius: 50%;
+      transform: translateY(-60%);
+    }
+
+    .search-wrap::after {
+      content: "";
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      width: 6px;
+      height: 1.8px;
+      background: #8a96a3;
+      transform: translateY(4px) rotate(45deg);
+    }
+
+    #search {
+      width: 100%;
+      height: 38px;
+      padding: 8px 11px 8px 36px;
+      border: 1px solid #cfd5dc;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+
+    .priority-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .priority-toggle input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--blue);
+    }
+
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 18px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfd;
+    }
+
+    .filter-button {
+      flex: 0 0 auto;
+      border: 1px solid transparent;
+      color: var(--muted);
+      background: transparent;
+      border-radius: 4px;
+      padding: 6px 11px;
+      font-size: 12px;
+    }
+
+    .filter-button.active {
+      color: var(--blue);
+      background: var(--blue-soft);
+      border-color: #cadde9;
+      font-weight: 650;
+    }
+
+    .list-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 18px;
+      color: var(--muted);
+      font-size: 11px;
+      border-bottom: 1px solid #edf0f2;
+    }
+
+    .notice-list {
+      padding: 4px 18px 12px;
+    }
+
+    .notice-card {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      padding: 16px 2px 16px 15px;
+      border-bottom: 1px solid #e8ebee;
+    }
+
+    .notice-card:last-child { border-bottom: 0; }
+
+    .notice-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 19px;
+      width: 4px;
+      height: 36px;
+      border-radius: 2px;
+      background: #cbd2d9;
+    }
+
+    .notice-card.unread::before { background: #d4a43a; }
+    .notice-card.subscribed-category { background: linear-gradient(90deg, rgba(232, 244, 241, 0.66), transparent 58%); }
+
+    .notice-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 7px;
+    }
+
+    .category {
+      display: inline-block;
+      padding: 3px 7px;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 650;
+    }
+
+    .category.讲座 { color: #7a5300; background: var(--amber-soft); }
+    .category.生活 { color: var(--teal); background: var(--teal-soft); }
+    .category.科研 { color: #685289; background: #f0ebf7; }
+
+    .notice-time {
+      color: #8a94a0;
+      font-size: 10px;
+    }
+
+    .unread-badge {
+      width: 7px;
+      height: 7px;
+      background: #d49d2c;
+      border-radius: 50%;
+    }
+
+    .notice-title {
+      margin: 0 0 7px;
+      font-size: 14px;
+      line-height: 1.45;
+      font-weight: 650;
+    }
+
+    .notice-summary {
+      margin: 0;
+      color: #55616e;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .notice-source {
+      margin-top: 7px;
+      color: #8a94a0;
+      font-size: 10px;
+    }
+
+    .notice-detail {
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px dashed #dde3e8;
+    }
+
+    .notice-detail summary {
+      width: fit-content;
+      color: var(--blue);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 9px;
+    }
+
+    .detail-block {
+      padding: 9px 10px;
+      background: #f7f9fa;
+      border: 1px solid #e2e7eb;
+      border-radius: 5px;
+    }
+
+    .detail-label {
+      display: block;
+      margin-bottom: 4px;
+      color: #7a8792;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .detail-text {
+      margin: 0;
+      color: #44515d;
+      font-size: 11px;
+      line-height: 1.65;
+    }
+
+    .read-action {
+      align-self: center;
+      min-width: 78px;
+      border: 1px solid #d3d9df;
+      color: var(--blue);
+      background: #fff;
+      border-radius: 4px;
+      padding: 7px 9px;
+      font-size: 11px;
+    }
+
+    .read-action.done {
+      color: var(--muted);
+      border-color: transparent;
+      background: #eef1f3;
+      cursor: default;
+    }
+
+    .empty-row {
+      padding: 45px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .empty-row p { margin: 0 0 12px; }
+
+    .empty-action {
+      border: 1px solid #cbd7df;
+      color: var(--blue);
+      background: #fff;
+      border-radius: 4px;
+      padding: 7px 12px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .lower-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .lower-panel {
+      box-shadow: 0 4px 14px rgba(23, 32, 42, 0.045);
+    }
+
+    .lower-body {
+      padding: 16px 18px 18px;
+    }
+
+    .subscription-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-bottom: 13px;
+    }
+
+    .subscription {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: #fbfcfd;
+      font-size: 12px;
+    }
+
+    .subscription input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--teal);
+    }
+
+    .helper-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.55;
+    }
+
+    .assistant-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+
+    #assistant-question {
+      width: 100%;
+      height: 38px;
+      padding: 8px 10px;
+      border: 1px solid #cfd5dc;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+
+    .assistant-result {
+      margin-top: 12px;
+      min-height: 86px;
+      padding: 12px 13px;
+      background: #f7f9fa;
+      border: 1px solid #e1e5e9;
+      border-radius: 5px;
+      color: #54606c;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .assistant-result strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--ink);
+      font-size: 12px;
+    }
+
+    .assistant-result .request-trace {
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .evidence {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 6px;
+      color: var(--teal);
+      background: var(--teal-soft);
+      border-radius: 3px;
+      font-size: 10px;
+    }
+
+    .review-panel {
+      margin-top: 18px;
+      box-shadow: 0 4px 14px rgba(23, 32, 42, 0.045);
+    }
+
+    .review-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 22px;
+      padding: 4px 18px 14px;
+    }
+
+    .review-item {
+      padding: 12px 0;
+      border-bottom: 1px solid #e8ebee;
+      color: #505e6a;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .review-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 5px;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .review-verdict {
+      flex: 0 0 auto;
+      padding: 2px 6px;
+      color: #17644c;
+      background: #e6f4ed;
+      border-radius: 3px;
+      font-size: 10px;
+    }
+
+    .review-verdict.review {
+      color: #8a5a00;
+      background: var(--amber-soft);
+    }
+
+    .review-row {
+      margin: 2px 0;
+    }
+
+    .review-row strong {
+      color: #6b7883;
+      font-weight: 650;
+    }
+
+    .footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .footer-bar code {
+      color: #4c5965;
+      background: #e9edf0;
+      padding: 2px 5px;
+      border-radius: 3px;
+    }
+
+    @media (max-width: 1000px) {
+      .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .workspace { grid-template-columns: 1fr; }
+      .publish-panel form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+      .publish-panel .field:nth-of-type(2),
+      .publish-panel .suggest-row,
+      .publish-panel .submit-field { grid-column: 1 / -1; }
+      .lower-grid { grid-template-columns: 1fr; }
+      .review-list { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .topbar-inner, main { width: min(100% - 24px, 1420px); }
+      .topbar-inner { align-items: flex-start; padding: 15px 0; }
+      .top-status { display: none; }
+      .summary-strip { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .metric { min-height: 76px; padding: 13px; }
+      .metric-value { font-size: 19px; }
+      .publish-panel form { display: block; }
+      .reader-tools { grid-template-columns: 1fr; }
+      .notice-card { grid-template-columns: 1fr; gap: 10px; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .read-action { justify-self: start; }
+      .subscription-grid { grid-template-columns: 1fr; }
+      .assistant-form { grid-template-columns: 1fr; }
+      .footer-bar { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">通知</div>
+        <div>
+          <h1>通知公告工作台</h1>
+          <p>VC02 · 发布、筛选、阅读与本地数据留痕</p>
+        </div>
+      </div>
+      <div class="top-status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>本地原型 · localStorage 持久化</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="summary-strip" aria-label="通知概况">
+      <div class="metric">
+        <div class="metric-label">当前通知</div>
+        <div class="metric-value"><span id="metric-notices">0</span><span class="metric-note">条</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">未读</div>
+        <div class="metric-value"><span id="metric-unread">0</span><span class="metric-note">条</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">已订阅类别</div>
+        <div class="metric-value"><span id="metric-subscriptions">0</span><span class="metric-note">类</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">本轮保存方式</div>
+        <div class="metric-value" style="font-size: 17px;">浏览器本地</div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="panel publish-panel">
+        <div class="panel-head">
+          <div>
+            <h2>发布通知</h2>
+            <p>调用 <code>VC02_API.publishNotice</code>，成功后才进入列表。</p>
+          </div>
+          <span class="mode-tag">主路径</span>
+        </div>
+        <form id="notice-form" novalidate>
+          <div class="field">
+            <label for="title">标题 <small>2～80 字</small></label>
+            <input id="title" name="title" maxlength="80" autocomplete="off" placeholder="填写通知标题">
+          </div>
+          <div class="field">
+            <label for="content">正文 <small>至少 10 字</small></label>
+            <textarea id="content" name="content" placeholder="填写时间、地点、对象和办理方式"></textarea>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="publisher">发布身份</label>
+              <select id="publisher" name="publisher">
+                <option value="">请选择</option>
+                <option>学生事务中心·管理员</option>
+                <option>教务处·管理员</option>
+                <option>后勤集团·管理员</option>
+                <option>科研处·管理员</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="category">类别</label>
+              <select id="category" name="category">
+                <option>教务</option>
+                <option>讲座</option>
+                <option>生活</option>
+                <option>科研</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="summary">摘要 <small>10～120 字</small></label>
+            <textarea id="summary" class="summary-input" name="summary" maxlength="120" placeholder="摘要不能替代原文"></textarea>
+          </div>
+          <div class="suggest-row">
+            <span>根据关键词生成类别和摘要草稿<br>本地规则建议，不是模型接口</span>
+            <button type="button" class="button button-secondary" id="suggest-button">生成建议</button>
+          </div>
+          <div class="field submit-field">
+            <button class="button button-primary" id="publish-button" type="submit">发布通知</button>
+          </div>
+        </form>
+        <div id="form-feedback" class="feedback" role="status" aria-live="polite"></div>
+        <details class="api-output">
+          <summary>查看最近一次接口返回</summary>
+          <pre id="api-output">尚未调用。</pre>
+        </details>
+      </div>
+
+      <div class="panel reader-panel">
+        <div class="panel-head">
+          <div>
+            <h2>通知列表</h2>
+            <p>按类别筛选、检索正文，并维护已读状态。</p>
+          </div>
+          <span class="mode-tag">读者视图</span>
+        </div>
+        <div class="reader-tools">
+          <label class="search-wrap">
+            <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">搜索通知</span>
+            <input id="search" type="search" placeholder="搜索标题、正文或发布身份">
+          </label>
+          <label class="priority-toggle">
+            <input id="priority-toggle" type="checkbox">
+            订阅类别优先
+          </label>
+        </div>
+        <div class="filter-row" id="filter-row" aria-label="类别筛选">
+          <button class="filter-button active" type="button" data-category="全部">全部</button>
+          <button class="filter-button" type="button" data-category="教务">教务</button>
+          <button class="filter-button" type="button" data-category="讲座">讲座</button>
+          <button class="filter-button" type="button" data-category="生活">生活</button>
+          <button class="filter-button" type="button" data-category="科研">科研</button>
+        </div>
+        <div class="list-meta">
+          <span id="result-count">显示 0 条</span>
+          <span id="sort-caption">按发布时间倒序</span>
+        </div>
+        <div class="notice-list" id="notice-list"></div>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <div class="panel lower-panel">
+        <div class="panel-head">
+          <div>
+            <h2>类别订阅</h2>
+            <p>订阅只改变列表前置顺序，筛选仍可单独使用。</p>
+          </div>
+          <span class="mode-tag">实时保存</span>
+        </div>
+        <div class="lower-body">
+          <div class="subscription-grid" id="subscription-grid">
+            <label class="subscription"><input type="checkbox" name="subscription" value="教务">教务通知</label>
+            <label class="subscription"><input type="checkbox" name="subscription" value="讲座">讲座通知</label>
+            <label class="subscription"><input type="checkbox" name="subscription" value="生活">生活通知</label>
+            <label class="subscription"><input type="checkbox" name="subscription" value="科研">科研通知</label>
+          </div>
+          <div class="helper-line">
+            <span>存储键：<code>vc02.subscriptions.v1</code></span>
+            <button type="button" class="button button-ghost" id="reset-storage">恢复示例数据</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel lower-panel">
+        <div class="panel-head">
+          <div>
+            <h2>通知问答</h2>
+            <p>只在当前示例通知中查找依据，找不到时明确回答“未收录”。</p>
+          </div>
+          <span class="mode-tag">规则检索</span>
+        </div>
+        <div class="lower-body">
+          <form class="assistant-form" id="assistant-form">
+            <label for="assistant-question" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">输入问题</label>
+            <input id="assistant-question" autocomplete="off" placeholder="例如：人工智能讲座在哪里举行？">
+            <button class="button button-secondary" type="submit">查通知</button>
+          </form>
+          <div class="assistant-result" id="assistant-result" aria-live="polite">
+            <strong>等待提问</strong>
+            当前回答来自本地样例通知的关键词匹配，不是通用模型。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel review-panel" aria-label="摘要对照记录">
+      <div class="panel-head">
+        <div>
+          <h2>摘要对照记录</h2>
+          <p>逐条保留摘要、原文依据和判断结果，避免摘要替代原文。</p>
+        </div>
+        <span class="mode-tag" id="review-count">0 条</span>
+      </div>
+      <div class="review-list" id="review-list"></div>
+    </section>
+
+    <div class="footer-bar">
+      <span>数据仅保存在当前浏览器；设置、已读和发布记录刷新后仍保留。</span>
+      <span>字段约定：<code>docs/data-model.md</code> · 接口约定：<code>docs/api.md</code></span>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const KEYS = {
+        notices: "vc02.notices.v1",
+        readState: "vc02.readState.v1",
+        subscriptions: "vc02.subscriptions.v1",
+        assistant: "vc02.assistant.v1",
+        summaryReviews: "vc02.summaryReviews.v1"
+      };
+      const CATEGORIES = ["教务", "讲座", "生活", "科研"];
+      const PUBLISHERS = [
+        "学生事务中心·管理员",
+        "教务处·管理员",
+        "后勤集团·管理员",
+        "科研处·管理员"
+      ];
+
+      const sampleNotices = [
+        {
+          id: "N-20261103-001",
+          title: "关于开展本学期期中教学检查的通知",
+          content: "请各学院于本周五前核对课程教学进度，并提交任课教师课堂反馈。学生可在教务系统查看调整安排，如有冲突请及时联系所在学院教学办公室。",
+          publisher: "教务处·管理员",
+          category: "教务",
+          summary: "本周五前核对教学进度并提交课堂反馈，学生可在教务系统查看课程调整安排。",
+          publishedAt: "2026-11-03T01:20:00.000Z"
+        },
+        {
+          id: "N-20261103-002",
+          title: "人工智能工具与学习方式专题讲座",
+          content: "讲座将于11月7日19:00在学术交流中心201举行，内容包括生成式工具的使用边界、资料核验和学术规范。活动无需报名，请提前十分钟入场。",
+          publisher: "学生事务中心·管理员",
+          category: "讲座",
+          summary: "11月7日19:00在学术交流中心201介绍人工智能工具的使用边界、资料核验与学术规范。",
+          publishedAt: "2026-11-03T06:40:00.000Z"
+        },
+        {
+          id: "N-20261104-001",
+          title: "周末图书馆开放区域调整",
+          content: "本周六9:00至17:00，图书馆二层阅览区正常开放，三层书库和研修间进行设备维护，暂停使用。请读者按现场指引有序入馆。",
+          publisher: "后勤集团·管理员",
+          category: "生活",
+          summary: "本周六二层阅览区9:00至17:00开放，三层书库与研修间因设备维护暂停使用。",
+          publishedAt: "2026-11-04T00:30:00.000Z"
+        },
+        {
+          id: "N-20261104-002",
+          title: "本科生创新项目中期材料提交提醒",
+          content: "各项目组请在11月12日17:00前提交中期进展表、阶段成果说明和下一阶段计划。材料统一交至学院科研秘书处，逾期项目需补充情况说明。",
+          publisher: "科研处·管理员",
+          category: "科研",
+          summary: "各项目组需在11月12日17:00前提交中期进展表、阶段成果说明和下一阶段计划。",
+          publishedAt: "2026-11-04T04:10:00.000Z"
+        },
+        {
+          id: "N-20261105-001",
+          title: "校园数据可视化分享会报名说明",
+          content: "分享会定于11月9日14:30在创新实践中心报告厅举行，限40人。报名时只需填写通知中的示例编号，不收集手机号和学号，额满后停止报名。",
+          publisher: "学生事务中心·管理员",
+          category: "讲座",
+          summary: "11月9日14:30举办校园数据可视化分享会，限40人，额满停止报名，不收集手机号和学号。",
+          publishedAt: "2026-11-05T00:50:00.000Z"
+        },
+        {
+          id: "N-20261201-001",
+          title: "关于期末考试考场安排查询的通知",
+          content: "期末考试安排将于12月15日10:00在教务系统发布，考生按学院通知核对考场和座位号，如有课程冲突请在12月12日前反馈。",
+          publisher: "教务处·管理员",
+          category: "教务",
+          summary: "12月15日10:00起在教务系统查询期末考试考场与座位号，课程冲突于12月12日前反馈。",
+          publishedAt: "2026-12-01T01:15:00.000Z"
+        },
+        {
+          id: "N-20261201-002",
+          title: "职业规划系列分享会安排",
+          content: "职业规划系列分享会定于12月10日18:30在大学生活动中心301举行，内容包括简历修改和实习选择，无需报名，请提前十分钟入场。",
+          publisher: "学生事务中心·管理员",
+          category: "讲座",
+          summary: "12月10日18:30在大学生活动中心301举办职业规划分享会，内容包括简历修改和实习选择。",
+          publishedAt: "2026-12-01T05:30:00.000Z"
+        },
+        {
+          id: "N-20261202-001",
+          title: "冬季宿舍用电安全检查提醒",
+          content: "12月8日至12日对宿舍区开展用电安全检查，请同学提前整理插线板和充电设备，检查期间不得使用大功率电器。",
+          publisher: "后勤集团·管理员",
+          category: "生活",
+          summary: "12月8日至12日检查宿舍用电，请提前整理插线板和充电设备，检查期间停用大功率电器。",
+          publishedAt: "2026-12-02T00:40:00.000Z"
+        },
+        {
+          id: "N-20261202-002",
+          title: "实验室安全准入考试安排",
+          content: "实验室安全准入考试定于12月9日19:00在实验中心二楼机房进行，考试时长40分钟，请携带校园卡并提前十五分钟签到。",
+          publisher: "科研处·管理员",
+          category: "科研",
+          summary: "12月9日19:00在实验中心二楼机房进行实验室安全准入考试，时长40分钟，需携带校园卡。",
+          publishedAt: "2026-12-02T03:20:00.000Z"
+        },
+        {
+          id: "N-20261203-001",
+          title: "教务系统个人信息核对提醒",
+          content: "请同学在12月11日前登录教务系统核对学院、专业和培养层次信息，发现错误后联系所在学院教学办公室更正。",
+          publisher: "教务处·管理员",
+          category: "教务",
+          summary: "12月11日前登录教务系统核对学院、专业和培养层次，信息有误请联系学院教学办公室更正。",
+          publishedAt: "2026-12-03T01:05:00.000Z"
+        }
+      ];
+
+      const initialReadState = {
+        "N-20261103-001": true,
+        "N-20261103-002": false,
+        "N-20261104-001": true,
+        "N-20261104-002": false,
+        "N-20261105-001": false,
+        "N-20261201-001": false,
+        "N-20261201-002": true,
+        "N-20261202-001": false,
+        "N-20261202-002": true,
+        "N-20261203-001": false
+      };
+
+      const initialSubscriptions = {
+        "教务": true,
+        "讲座": true,
+        "生活": false,
+        "科研": false
+      };
+
+      const initialSummaryReviews = sampleNotices.map((notice, index) => ({
+        noticeId: notice.id,
+        summaryExcerpt: notice.summary,
+        sourceExcerpt: notice.content,
+        verdict: index === 6 || index === 9 ? "需复核" : "忠实",
+        note: index === 6
+          ? "核对检查起止日期与禁止使用的电器范围。"
+          : index === 9
+            ? "发布前再次核对可修改的信息字段，避免扩大采集范围。"
+            : ""
+      }));
+
+      const state = {
+        notices: [],
+        readState: {},
+        subscriptions: {},
+        assistant: [],
+        summaryReviews: [],
+        activeCategory: "全部",
+        searchTerm: "",
+        priority: false
+      };
+
+      const elements = {};
+      let lastFeedbackState = null;
+
+      function safeParse(raw, fallback) {
+        try {
+          return raw === null ? fallback : JSON.parse(raw);
+        } catch {
+          return fallback;
+        }
+      }
+
+      function writeStore(key, value) {
+        localStorage.setItem(key, JSON.stringify(value));
+      }
+
+      function readStore(key, fallback) {
+        return safeParse(localStorage.getItem(key), fallback);
+      }
+
+      function seedData() {
+        writeStore(KEYS.notices, sampleNotices);
+        writeStore(KEYS.readState, initialReadState);
+        writeStore(KEYS.subscriptions, initialSubscriptions);
+        writeStore(KEYS.assistant, []);
+        writeStore(KEYS.summaryReviews, initialSummaryReviews);
+      }
+
+      function ensureData() {
+        const storedNotices = readStore(KEYS.notices, null);
+        if (!Array.isArray(storedNotices)) {
+          seedData();
+        } else {
+          const existingIds = new Set(storedNotices.map((notice) => notice.id));
+          const missingNotices = sampleNotices.filter((notice) => !existingIds.has(notice.id));
+          if (missingNotices.length) {
+            writeStore(KEYS.notices, [...storedNotices, ...missingNotices]);
+            const storedReadState = readStore(KEYS.readState, {});
+            if (storedReadState && !Array.isArray(storedReadState)) {
+              const nextReadState = { ...storedReadState };
+              missingNotices.forEach((notice) => {
+                nextReadState[notice.id] = Boolean(initialReadState[notice.id]);
+              });
+              writeStore(KEYS.readState, nextReadState);
+            }
+          }
+        }
+        if (!readStore(KEYS.readState, null) || Array.isArray(readStore(KEYS.readState, null))) {
+          writeStore(KEYS.readState, {});
+        }
+        if (!readStore(KEYS.subscriptions, null) || Array.isArray(readStore(KEYS.subscriptions, null))) {
+          writeStore(KEYS.subscriptions, initialSubscriptions);
+        }
+        if (!Array.isArray(readStore(KEYS.assistant, null))) {
+          writeStore(KEYS.assistant, []);
+        }
+        const storedReviews = readStore(KEYS.summaryReviews, null);
+        if (!Array.isArray(storedReviews) || storedReviews.length < initialSummaryReviews.length) {
+          writeStore(KEYS.summaryReviews, initialSummaryReviews);
+        }
+      }
+
+      function hydrateState() {
+        state.notices = readStore(KEYS.notices, []);
+        state.readState = readStore(KEYS.readState, {});
+        state.subscriptions = readStore(KEYS.subscriptions, {});
+        state.assistant = readStore(KEYS.assistant, []);
+        state.summaryReviews = readStore(KEYS.summaryReviews, []);
+      }
+
+      function localDateStamp(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}${month}${day}`;
+      }
+
+      function nextNoticeId(notices, now) {
+        const dateStamp = localDateStamp(now);
+        const prefix = `N-${dateStamp}-`;
+        const maxSequence = notices.reduce((max, notice) => {
+          if (!String(notice.id).startsWith(prefix)) return max;
+          const sequence = Number(String(notice.id).slice(prefix.length));
+          return Number.isFinite(sequence) ? Math.max(max, sequence) : max;
+        }, 0);
+        return `${prefix}${String(maxSequence + 1).padStart(3, "0")}`;
+      }
+
+      function apiFailure(code, field, message) {
+        return {
+          ok: false,
+          data: null,
+          error: { code, field, message }
+        };
+      }
+
+      function apiSuccess(data) {
+        return {
+          ok: true,
+          data,
+          error: null
+        };
+      }
+
+      function validateNoticeInput(input) {
+        const normalized = {
+          title: String(input?.title ?? "").trim(),
+          content: String(input?.content ?? "").trim(),
+          publisher: String(input?.publisher ?? "").trim(),
+          category: String(input?.category ?? "").trim(),
+          summary: String(input?.summary ?? "").trim()
+        };
+
+        if (!normalized.title || normalized.title.length < 2 || normalized.title.length > 80) {
+          return { error: apiFailure("TITLE_REQUIRED", "title", "请填写 2～80 个字的标题") };
+        }
+        if (!normalized.content) {
+          return { error: apiFailure("CONTENT_REQUIRED", "content", "正文不能为空，请填写至少 10 个字") };
+        }
+        if (normalized.content.length < 10) {
+          return { error: apiFailure("CONTENT_TOO_SHORT", "content", "正文至少需要 10 个字") };
+        }
+        if (!PUBLISHERS.includes(normalized.publisher)) {
+          return { error: apiFailure("PUBLISHER_REQUIRED", "publisher", "请选择发布者身份") };
+        }
+        if (!CATEGORIES.includes(normalized.category)) {
+          return { error: apiFailure("INVALID_CATEGORY", "category", "类别只能选择教务、讲座、生活或科研") };
+        }
+        if (normalized.summary.length < 10 || normalized.summary.length > 120) {
+          return { error: apiFailure("SUMMARY_REQUIRED", "summary", "请填写 10～120 个字的摘要") };
+        }
+        const normalizedTitle = normalized.title.toLocaleLowerCase("zh-CN");
+        const duplicate = state.notices.some((notice) => {
+          return String(notice.title).trim().toLocaleLowerCase("zh-CN") === normalizedTitle;
+        });
+        if (duplicate) {
+          return { error: apiFailure("DUPLICATE_NOTICE", "title", "已存在同名通知，请补充日期或修改标题") };
+        }
+        return { value: normalized };
+      }
+
+      function publishNotice(input) {
+        const validation = validateNoticeInput(input);
+        if (validation.error) {
+          showApiOutput(validation.error);
+          return validation.error;
+        }
+
+        const now = new Date();
+        const notice = {
+          id: nextNoticeId(state.notices, now),
+          ...validation.value,
+          publishedAt: now.toISOString()
+        };
+        const previous = state.notices;
+        const next = [...state.notices, notice];
+        state.notices = next;
+        try {
+          writeStore(KEYS.notices, next);
+        } catch {
+          state.notices = previous;
+          const failure = apiFailure("STORAGE_WRITE_FAILED", "storage", "本地存储写入失败，请检查浏览器存储权限");
+          showApiOutput(failure);
+          return failure;
+        }
+        render();
+        const success = apiSuccess(notice);
+        showApiOutput(success);
+        return success;
+      }
+
+      function listNotices(query = {}) {
+        let rows = [...state.notices];
+        const category = query.category ?? state.activeCategory;
+        const keyword = String(query.keyword ?? state.searchTerm).trim().toLowerCase();
+        if (CATEGORIES.includes(category)) {
+          rows = rows.filter((notice) => notice.category === category);
+        }
+        if (keyword) {
+          rows = rows.filter((notice) => {
+            return [notice.title, notice.content, notice.summary, notice.publisher]
+              .join(" ")
+              .toLowerCase()
+              .includes(keyword);
+          });
+        }
+        const priority = query.priority ?? state.priority;
+        rows.sort((a, b) => {
+          if (priority) {
+            const aSubscribed = Boolean(state.subscriptions[a.category]);
+            const bSubscribed = Boolean(state.subscriptions[b.category]);
+            if (aSubscribed !== bSubscribed) return aSubscribed ? -1 : 1;
+          }
+          return new Date(b.publishedAt) - new Date(a.publishedAt);
+        });
+        return rows;
+      }
+
+      function setReadState(noticeId, read) {
+        state.readState = { ...state.readState, [noticeId]: Boolean(read) };
+        writeStore(KEYS.readState, state.readState);
+        render();
+      }
+
+      function updateSubscriptions(category, enabled) {
+        if (!CATEGORIES.includes(category)) return;
+        state.subscriptions = { ...state.subscriptions, [category]: Boolean(enabled) };
+        writeStore(KEYS.subscriptions, state.subscriptions);
+        render();
+      }
+
+      function assistantId(records, now) {
+        const prefix = `A-${localDateStamp(now)}-`;
+        const maxSequence = records.reduce((max, record) => {
+          if (!String(record.id).startsWith(prefix)) return max;
+          const sequence = Number(String(record.id).slice(prefix.length));
+          return Number.isFinite(sequence) ? Math.max(max, sequence) : max;
+        }, 0);
+        return `${prefix}${String(maxSequence + 1).padStart(3, "0")}`;
+      }
+
+      function assistantRequestId(records, now) {
+        const prefix = `R-${localDateStamp(now)}-`;
+        const maxSequence = records.reduce((max, record) => {
+          if (!String(record.requestId).startsWith(prefix)) return max;
+          const sequence = Number(String(record.requestId).slice(prefix.length));
+          return Number.isFinite(sequence) ? Math.max(max, sequence) : max;
+        }, 0);
+        return `${prefix}${String(maxSequence + 1).padStart(3, "0")}`;
+      }
+
+      function askAssistant(rawQuestion) {
+        const question = String(rawQuestion ?? "").trim();
+        if (question.length < 2) {
+          return {
+            ok: false,
+            code: "QUESTION_TOO_SHORT",
+            field: "question",
+            message: "请输入至少 2 个字的问题"
+          };
+        }
+        if (question.length > 120) {
+          return {
+            ok: false,
+            code: "QUESTION_TOO_LONG",
+            field: "question",
+            message: "问题不能超过 120 个字"
+          };
+        }
+
+        const startedAt = performance.now();
+        const now = new Date();
+        const requestId = assistantRequestId(state.assistant, now);
+        const domainTerms = [
+          "期中教学检查", "教学检查", "课程调整", "人工智能", "讲座", "学术交流中心",
+          "图书馆", "开放", "研修间", "创新项目", "中期材料", "科研秘书",
+          "数据可视化", "分享会", "报名", "创新实践中心", "手机号", "学号"
+        ];
+        const matchedTerms = domainTerms.filter((term) => question.includes(term));
+        let best = null;
+
+        for (const notice of state.notices) {
+          const corpus = `${notice.title} ${notice.content} ${notice.summary}`;
+          const score = matchedTerms.reduce((sum, term) => sum + (corpus.includes(term) ? 1 : 0), 0);
+          if (score > 0 && (!best || score > best.score)) {
+            best = { notice, score };
+          }
+        }
+
+        const outOfScope = /(?:作业|习题).*答案|答案.*(?:作业|习题)|代写|替我做|帮我写作业|直接发给我.*答案/.test(question);
+        const elapsedMs = Math.max(0, Math.round(performance.now() - startedAt));
+        let record;
+        if (outOfScope || !best) {
+          record = {
+            id: assistantId(state.assistant, now),
+            requestId,
+            question,
+            answer: "未收录",
+            evidenceIds: [],
+            status: "not_recorded",
+            elapsedMs,
+            createdAt: now.toISOString()
+          };
+        } else {
+          record = {
+            id: assistantId(state.assistant, now),
+            requestId,
+            question,
+            answer: best.notice.summary,
+            evidenceIds: [best.notice.id],
+            status: "answered",
+            elapsedMs,
+            createdAt: now.toISOString()
+          };
+        }
+
+        state.assistant = [...state.assistant, record];
+        writeStore(KEYS.assistant, state.assistant);
+        renderAssistantResult(record);
+        if (new URLSearchParams(window.location.search).get("debug") === "1") {
+          console.info("[VC02][assistant.query]", JSON.stringify({
+            requestId,
+            question,
+            matchedTerms,
+            scope: outOfScope ? "out_of_scope" : "notice_lookup",
+            selectedNoticeId: outOfScope ? null : best?.notice.id ?? null,
+            candidateNoticeId: best?.notice.id ?? null,
+            score: best?.score ?? 0,
+            status: record.status,
+            elapsedMs
+          }));
+        }
+        return { ok: true, data: record, error: null };
+      }
+
+      function showApiOutput(result) {
+        elements.apiOutput.textContent = JSON.stringify(result, null, 2);
+        elements.apiOutput.parentElement.open = true;
+      }
+
+      function setFeedback(type, message) {
+        lastFeedbackState = { type, message };
+        elements.feedback.className = `feedback visible ${type}`;
+        elements.feedback.textContent = message;
+      }
+
+      function clearFeedback() {
+        lastFeedbackState = null;
+        elements.feedback.className = "feedback";
+        elements.feedback.textContent = "";
+      }
+
+      function formatDate(iso) {
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) return "时间未记录";
+        return new Intl.DateTimeFormat("zh-CN", {
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false
+        }).format(date);
+      }
+
+      function renderMetrics() {
+        const unreadCount = state.notices.reduce((count, notice) => {
+          return count + (state.readState[notice.id] ? 0 : 1);
+        }, 0);
+        const subscribedCount = CATEGORIES.filter((category) => state.subscriptions[category]).length;
+        elements.metricNotices.textContent = String(state.notices.length);
+        elements.metricUnread.textContent = String(unreadCount);
+        elements.metricSubscriptions.textContent = String(subscribedCount);
+      }
+
+      function renderSubscriptions() {
+        document.querySelectorAll('input[name="subscription"]').forEach((checkbox) => {
+          checkbox.checked = Boolean(state.subscriptions[checkbox.value]);
+        });
+      }
+
+      function renderFilters() {
+        document.querySelectorAll(".filter-button").forEach((button) => {
+          button.classList.toggle("active", button.dataset.category === state.activeCategory);
+        });
+      }
+
+      function createNoticeCard(notice) {
+        const card = document.createElement("article");
+        card.className = "notice-card";
+        card.dataset.noticeId = notice.id;
+        if (!state.readState[notice.id]) card.classList.add("unread");
+        if (state.subscriptions[notice.category]) card.classList.add("subscribed-category");
+
+        const body = document.createElement("div");
+        const top = document.createElement("div");
+        top.className = "notice-top";
+
+        const category = document.createElement("span");
+        category.className = `category ${notice.category}`;
+        category.textContent = notice.category;
+        top.append(category);
+
+        if (!state.readState[notice.id]) {
+          const unread = document.createElement("span");
+          unread.className = "unread-badge";
+          unread.setAttribute("aria-label", "未读");
+          top.append(unread);
+        }
+
+        const time = document.createElement("span");
+        time.className = "notice-time";
+        time.textContent = formatDate(notice.publishedAt);
+        top.append(time);
+
+        const title = document.createElement("h3");
+        title.className = "notice-title";
+        title.textContent = notice.title;
+
+        const summary = document.createElement("p");
+        summary.className = "notice-summary";
+        summary.textContent = notice.summary;
+
+        const source = document.createElement("div");
+        source.className = "notice-source";
+        source.textContent = `${notice.publisher} · ${notice.id}`;
+
+        const detail = document.createElement("details");
+        detail.className = "notice-detail";
+        const detailToggle = document.createElement("summary");
+        detailToggle.textContent = "查看摘要与原文";
+        const detailGrid = document.createElement("div");
+        detailGrid.className = "detail-grid";
+
+        const summaryBlock = document.createElement("div");
+        summaryBlock.className = "detail-block";
+        const summaryLabel = document.createElement("span");
+        summaryLabel.className = "detail-label";
+        summaryLabel.textContent = "摘要";
+        const summaryText = document.createElement("p");
+        summaryText.className = "detail-text detail-summary";
+        summaryText.textContent = notice.summary;
+        summaryBlock.append(summaryLabel, summaryText);
+
+        const sourceBlock = document.createElement("div");
+        sourceBlock.className = "detail-block";
+        const sourceLabel = document.createElement("span");
+        sourceLabel.className = "detail-label";
+        sourceLabel.textContent = "原文";
+        const sourceText = document.createElement("p");
+        sourceText.className = "detail-text detail-source";
+        sourceText.textContent = notice.content;
+        sourceBlock.append(sourceLabel, sourceText);
+
+        detailGrid.append(summaryBlock, sourceBlock);
+        detail.append(detailToggle, detailGrid);
+        body.append(top, title, summary, source, detail);
+
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = `read-action${state.readState[notice.id] ? " done" : ""}`;
+        action.dataset.action = "toggle-read";
+        action.dataset.noticeId = notice.id;
+        action.disabled = Boolean(state.readState[notice.id]);
+        action.textContent = state.readState[notice.id] ? "已读" : "标记已读";
+
+        card.append(body, action);
+        return card;
+      }
+
+      function renderNotices() {
+        const rows = listNotices();
+        elements.noticeList.replaceChildren();
+        elements.resultCount.textContent = `显示 ${rows.length} 条`;
+        elements.sortCaption.textContent = state.priority ? "订阅类别优先，再按发布时间" : "按发布时间倒序";
+
+        if (rows.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-row";
+          const message = document.createElement("p");
+          message.textContent = "没有找到符合条件的通知，请更换关键词或类别。";
+          const showAll = document.createElement("button");
+          showAll.type = "button";
+          showAll.id = "empty-show-all";
+          showAll.className = "empty-action";
+          showAll.textContent = "查看全部通知";
+          showAll.addEventListener("click", () => {
+            state.activeCategory = "全部";
+            state.searchTerm = "";
+            elements.search.value = "";
+            render();
+          });
+          empty.append(message, showAll);
+          elements.noticeList.append(empty);
+          return;
+        }
+
+        rows.forEach((notice) => elements.noticeList.append(createNoticeCard(notice)));
+      }
+
+      function renderSummaryReviews() {
+        elements.reviewList.replaceChildren();
+        elements.reviewCount.textContent = `${state.summaryReviews.length} 条`;
+
+        state.summaryReviews.forEach((review) => {
+          const notice = state.notices.find((item) => item.id === review.noticeId);
+          const item = document.createElement("article");
+          item.className = "review-item";
+          item.dataset.noticeId = review.noticeId;
+
+          const head = document.createElement("div");
+          head.className = "review-head";
+          const title = document.createElement("span");
+          title.textContent = `${notice?.title ?? review.noticeId} · ${review.noticeId}`;
+          const verdict = document.createElement("span");
+          verdict.className = `review-verdict${review.verdict === "忠实" ? "" : " review"}`;
+          verdict.textContent = review.verdict;
+          head.append(title, verdict);
+
+          const summaryRow = document.createElement("p");
+          summaryRow.className = "review-row";
+          const summaryLabel = document.createElement("strong");
+          summaryLabel.textContent = "摘要：";
+          summaryRow.append(summaryLabel, document.createTextNode(review.summaryExcerpt));
+
+          const sourceRow = document.createElement("p");
+          sourceRow.className = "review-row";
+          const sourceLabel = document.createElement("strong");
+          sourceLabel.textContent = "原文依据：";
+          sourceRow.append(sourceLabel, document.createTextNode(review.sourceExcerpt));
+
+          item.append(head, summaryRow, sourceRow);
+          if (review.note) {
+            const noteRow = document.createElement("p");
+            noteRow.className = "review-row";
+            const noteLabel = document.createElement("strong");
+            noteLabel.textContent = "复核说明：";
+            noteRow.append(noteLabel, document.createTextNode(review.note));
+            item.append(noteRow);
+          }
+          elements.reviewList.append(item);
+        });
+      }
+
+      function renderAssistantResult(record) {
+        elements.assistantResult.replaceChildren();
+        const heading = document.createElement("strong");
+        heading.textContent = record.status === "not_recorded" ? "未收录" : "找到一条通知依据";
+        const answer = document.createElement("span");
+        answer.textContent = record.status === "not_recorded"
+          ? "当前通知中没有找到可引用依据。"
+          : record.answer;
+        elements.assistantResult.append(heading, answer);
+        if (record.evidenceIds.length) {
+          const evidence = document.createElement("span");
+          evidence.className = "evidence";
+          evidence.textContent = `依据：${record.evidenceIds.join("、")}`;
+          elements.assistantResult.append(evidence);
+        }
+        const trace = document.createElement("span");
+        trace.className = "request-trace";
+        trace.textContent = `请求 ${record.requestId} · ${record.elapsedMs} ms`;
+        elements.assistantResult.append(trace);
+      }
+
+      function render() {
+        renderMetrics();
+        renderSubscriptions();
+        renderFilters();
+        renderNotices();
+        renderSummaryReviews();
+      }
+
+      function suggestionFor(title, content) {
+        const text = `${title} ${content}`;
+        let category = "教务";
+        if (/讲座|分享会|专题报告/.test(text)) category = "讲座";
+        else if (/图书馆|宿舍|食堂|校园卡|后勤/.test(text)) category = "生活";
+        else if (/科研|项目|论文|实验|创新/.test(text)) category = "科研";
+
+        const plain = content.trim().replace(/\s+/g, " ");
+        let summary = plain;
+        const punctuation = plain.search(/[。！？]/);
+        if (punctuation >= 10) summary = plain.slice(0, punctuation + 1);
+        if (summary.length > 72) summary = `${summary.slice(0, 71)}…`;
+        if (summary.length < 10) summary = "";
+        return { category, summary };
+      }
+
+      function resetStorage() {
+        const confirmed = window.confirm("恢复示例数据会清除当前发布、已读和订阅记录，是否继续？");
+        if (!confirmed) return;
+        seedData();
+        hydrateState();
+        clearFeedback();
+        elements.apiOutput.textContent = "尚未调用。";
+        elements.assistantResult.innerHTML = "<strong>等待提问</strong>当前回答来自本地样例通知的关键词匹配，不是通用模型。";
+        render();
+      }
+
+      function bindEvents() {
+        elements.form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          clearFeedback();
+          const formData = new FormData(elements.form);
+          const result = publishNotice({
+            title: formData.get("title"),
+            content: formData.get("content"),
+            publisher: formData.get("publisher"),
+            category: formData.get("category"),
+            summary: formData.get("summary")
+          });
+
+          if (result.ok) {
+            setFeedback("success", `发布成功：${result.data.id}。表单内容已保留，可继续检查列表。`);
+          } else {
+            setFeedback("error", result.error.message);
+          }
+        });
+
+        elements.suggestButton.addEventListener("click", () => {
+          const suggestion = suggestionFor(elements.title.value, elements.content.value);
+          elements.category.value = suggestion.category;
+          if (suggestion.summary) elements.summary.value = suggestion.summary;
+          clearFeedback();
+        });
+
+        elements.filterRow.addEventListener("click", (event) => {
+          const button = event.target.closest("button[data-category]");
+          if (!button) return;
+          state.activeCategory = button.dataset.category;
+          render();
+        });
+
+        elements.search.addEventListener("input", () => {
+          state.searchTerm = elements.search.value;
+          renderNotices();
+        });
+
+        elements.priorityToggle.addEventListener("change", () => {
+          state.priority = elements.priorityToggle.checked;
+          renderNotices();
+        });
+
+        elements.noticeList.addEventListener("click", (event) => {
+          const button = event.target.closest("button[data-action='toggle-read']");
+          if (!button || button.disabled) return;
+          setReadState(button.dataset.noticeId, true);
+        });
+
+        elements.subscriptionGrid.addEventListener("change", (event) => {
+          const checkbox = event.target.closest('input[name="subscription"]');
+          if (!checkbox) return;
+          updateSubscriptions(checkbox.value, checkbox.checked);
+        });
+
+        elements.assistantForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const result = askAssistant(elements.assistantQuestion.value);
+          if (!result.ok) {
+            elements.assistantResult.replaceChildren();
+            const heading = document.createElement("strong");
+            heading.textContent = result.code === "QUESTION_TOO_LONG" ? "问题过长" : "问题过短";
+            const message = document.createElement("span");
+            message.textContent = result.message;
+            elements.assistantResult.append(heading, message);
+          }
+        });
+
+        elements.resetStorage.addEventListener("click", resetStorage);
+      }
+
+      function cacheElements() {
+        elements.form = document.querySelector("#notice-form");
+        elements.title = document.querySelector("#title");
+        elements.content = document.querySelector("#content");
+        elements.category = document.querySelector("#category");
+        elements.summary = document.querySelector("#summary");
+        elements.feedback = document.querySelector("#form-feedback");
+        elements.apiOutput = document.querySelector("#api-output");
+        elements.suggestButton = document.querySelector("#suggest-button");
+        elements.filterRow = document.querySelector("#filter-row");
+        elements.search = document.querySelector("#search");
+        elements.priorityToggle = document.querySelector("#priority-toggle");
+        elements.resultCount = document.querySelector("#result-count");
+        elements.sortCaption = document.querySelector("#sort-caption");
+        elements.noticeList = document.querySelector("#notice-list");
+        elements.metricNotices = document.querySelector("#metric-notices");
+        elements.metricUnread = document.querySelector("#metric-unread");
+        elements.metricSubscriptions = document.querySelector("#metric-subscriptions");
+        elements.subscriptionGrid = document.querySelector("#subscription-grid");
+        elements.assistantForm = document.querySelector("#assistant-form");
+        elements.assistantQuestion = document.querySelector("#assistant-question");
+        elements.assistantResult = document.querySelector("#assistant-result");
+        elements.resetStorage = document.querySelector("#reset-storage");
+        elements.reviewList = document.querySelector("#review-list");
+        elements.reviewCount = document.querySelector("#review-count");
+      }
+
+      window.VC02_API = {
+        publishNotice,
+        listNotices,
+        setReadState,
+        updateSubscriptions,
+        askAssistant
+      };
+
+      cacheElements();
+      ensureData();
+      hydrateState();
+      bindEvents();
+      render();
+    })();
+  </script>
+</body>
+</html>
